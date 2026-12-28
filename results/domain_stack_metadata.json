@@ -1,0 +1,23 @@
+{
+  "full_training_rows_removed": 2,
+  "fixed_weights": {
+    "lasso": 0.15,
+    "kernel_polynomial": 0.15,
+    "svr": 0.15,
+    "xgboost": 0.2,
+    "lightgbm": 0.1,
+    "catboost_onehot": 0.25
+  },
+  "final_nested_stack_weights": {
+    "lasso": 0.3164186708495366,
+    "kernel_polynomial": 0.0,
+    "svr": 0.018361398303276807,
+    "xgboost": 0.3183822225398762,
+    "lightgbm": 7.149892445066125e-19,
+    "catboost_onehot": 0.34683770830731053
+  },
+  "weight_penalty": 0.0002,
+  "outer_folds": 5,
+  "inner_folds": 3,
+  "kaggle_score": null
+}

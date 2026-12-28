@@ -11,7 +11,7 @@ Predict residential sale prices in Ames, Iowa, using Kaggle's [House Prices: Adv
 - **Reproducibility:** The Python implementation recovered the original R validation MSE of approximately 0.013788, using the historical R split and preprocessing rather than a new random split.
 - **Evaluation:** All 1,460 labeled houses were included in a fixed five-fold validation design. Manual and automated outlier treatment only remove training observations.
 - **Model-dependent impact:** Removing difficult training observations improved OLS and Ridge on these folds, but neither removal method improved the original-feature CatBoost model.
-- **Best exploratory model:** Native-category CatBoost using the expanded feature set and all training observations. The user-reported Kaggle score from that submission was 0.12450 (local 5-fold mean 0.12433).
+- **Best first-stage model:** Native-category CatBoost using the expanded feature set and all training observations. The user-reported Kaggle score from that submission was 0.12450 (local 5-fold mean 0.12433).
 
 ## 1. Original team project
 
@@ -72,6 +72,67 @@ The original team manually flagged 61 houses using scatterplots and boxplots. Th
 A high-leverage home, an influential regression point, an unusual predictor profile and a high prediction error are different concepts. None necessarily indicates a data error. The automatic training-only rule is therefore evaluated by its effect on predictions, not by whether it reproduces the team's list.
 
 Detailed results: [fold scores](results/fold_scores.csv) · [model summary](results/model_summary.csv) · [outlier overlap](results/outlier_overlap.csv) · [experiment log](results/experiment_log.md).
+
+## Follow-up: nested tuning and blending
+
+| Procedure | Mean outer log RMSE | Fold SD | Pooled OOF log RMSE |
+|---|---:|---:|---:|
+| Original fixed Python CatBoost | 0.12433 | 0.01812 | 0.12538 |
+| Nested-selected CatBoost single model | 0.12342 | 0.01922 | 0.12461 |
+| Nested-selected CatBoost blend | 0.12267 | 0.02003 | 0.12398 |
+| **Fixed CatBoost + regularized-linear blend** | **0.12229** | 0.02154 | 0.12379 |
+
+The first Python submission scored 0.12450 on Kaggle (user-reported). In the follow-up, inner-fold selection chose CatBoost depth, iteration count, encoding and blend weight; complementary Ridge/Elastic Net used inner-fold selection of regularization and train-only MAD treatment. A predeclared 70/30 CatBoost/linear blend improved four of five outer folds. The original CatBoost was previously selected on these same outer folds; comparisons remain exploratory, not independent post-selection estimates.
+
+After reproducing the initial experiments, run `python -m src.tune_catboost` and `python -m src.blend_linear` to reproduce the results. See [nested fold scores](results/nested_fold_scores.csv) and [linear blend fold scores](results/linear_blend_fold_scores.csv).
+
+## Expanded regression benchmark
+
+Published Ames Housing approaches motivated adding Lasso, Elastic Net, kernel ridge (polynomial and RBF kernels), support-vector regression, gradient boosting, XGBoost, LightGBM, and a fixed diverse blend. We used independently implemented housing-domain features and identical outer folds, with no validation-row removal. [External references](REFERENCES.md) provide context.
+
+| Selected model | Mean 5-fold log RMSE | Pooled OOF log RMSE |
+|---|---:|---:|
+| Diverse fixed blend | **0.12106** | 0.12311 |
+| XGBoost | 0.12402 | 0.12525 |
+| Lasso (training MAD removal) | 0.12552 | 0.12837 |
+| Elastic Net (training MAD removal) | 0.12576 | 0.12870 |
+| Gradient boosting | 0.12687 | 0.12850 |
+| Polynomial kernel ridge (training MAD removal) | 0.12750 | 0.13229 |
+| SVR (training MAD removal) | 0.12822 | 0.13203 |
+| LightGBM | 0.12939 | 0.13075 |
+
+See [all expanded results](results/diverse_summary.csv) and [fold scores](results/diverse_fold_scores.csv). The blend weights were specified before this evaluation. Its score is exploratory and its Kaggle test performance has not yet been measured.
+
+Run `python -m src.diverse_models` after the baseline. On macOS, if LightGBM cannot load libomp, install an appropriate OpenMP runtime or use the bundled scikit-learn runtime available in this environment:
+```bash
+export DYLD_LIBRARY_PATH="$(python -c 'import pathlib,sklearn; print(pathlib.Path(sklearn.__file__).parent / ".dylibs")')"
+```
+
+### Literature-informed narrow outlier rule and nested stacking
+
+Published Ames work documents extreme large, low-price partial sales. We tested a narrow rule (above 4,000 sq ft and below $300,000), applying it **only on the fitting subset**. On all data it removes two homes rather than the original 61. We compare a fixed six-model blend and inner-CV learned nonnegative stacking weights across Lasso, kernel ridge, SVR, XGBoost, LightGBM and one-hot CatBoost.
+
+| Procedure | Mean CV log RMSE | Pooled OOF log RMSE |
+|---|---:|---:|
+| Domain-rule fixed blend | **0.12059** | 0.12300 |
+| Domain-rule nested stack | 0.12204 | 0.12454 |
+| Diverse fixed blend (previous) | 0.12106 | 0.12311 |
+
+The two literature-rule houses account for 20.46% of the diverse blend's squared out-of-fold loss. Excluding them from reporting would lower pooled RMSE to 0.10987, but **that is only a sensitivity diagnostic**, not our primary metric. The valid primary score includes all 1,460 houses. The rule is retrospective and literature-informed.
+
+Run `python -m src.domain_stack` after the environment setup. See [stacking results](results/domain_stack_summary.csv) and [error sensitivity](results/error_sensitivity.json).
+
+### Repeat-CV sensitivity check
+
+We repeated the original frozen CatBoost and two leading fixed blends on a distinct shuffled five-fold partition (seed 2027), to check whether the original split favored one configuration.
+
+| Model | Seed 42 mean | Seed 2027 mean | Average across partitions |
+|---|---:|---:|---:|
+| diverse_fixed_blend | 0.12106 | 0.11441 | 0.11773 |
+| domain_fixed_blend | 0.12059 | 0.11886 | 0.11973 |
+| frozen_catboost | 0.12433 | 0.11672 | 0.12052 |
+
+The diverse fixed blend is the recommended next submission based on both partitions. The repeats use the same underlying houses and are not independent experiments. These are exploratory scores, not a new leaderboard result. Reproduce with `python -m src.repeat_check`. See [repeated CV comparison](results/repeated_comparison.csv).
 
 ## 4. Reproduce the project
 

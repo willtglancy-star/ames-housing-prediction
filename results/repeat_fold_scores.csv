@@ -1,0 +1,16 @@
+fold,model,log_rmse
+1,frozen_catboost,0.13873983857397532
+1,diverse_fixed_blend,0.1353844598877364
+1,domain_fixed_blend,0.1406875029226521
+2,frozen_catboost,0.08497153555363436
+2,diverse_fixed_blend,0.08054670092574953
+2,domain_fixed_blend,0.08722400710209907
+3,frozen_catboost,0.09590200869942281
+3,diverse_fixed_blend,0.09385756028983984
+3,domain_fixed_blend,0.09311659358297361
+4,frozen_catboost,0.1386860449675747
+4,diverse_fixed_blend,0.1396852514186007
+4,domain_fixed_blend,0.15254366947902304
+5,frozen_catboost,0.12529138198469902
+5,diverse_fixed_blend,0.12256897012364534
+5,domain_fixed_blend,0.12072124026622394

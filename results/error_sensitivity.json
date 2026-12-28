@@ -1,0 +1,7 @@
+{
+  "all_rows_pooled_oof_rmse": 0.12310973600069246,
+  "diagnostic_only_excluding_two_rmse": 0.10986923897978726,
+  "extreme_rows": 2,
+  "share_squared_error": 0.20462469847989098,
+  "note": "Diagnostic only; the primary results score every labeled observation. Never remove validation rows for headline scoring."
+}

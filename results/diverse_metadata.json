@@ -1,0 +1,15 @@
+{
+  "weights": {
+    "lasso_mad": 0.1,
+    "kernel_polynomial_mad": 0.1,
+    "svr_none": 0.15,
+    "gradient_boosting_none": 0.1,
+    "xgboost_none": 0.15,
+    "lightgbm_none": 0.1,
+    "frozen_catboost": 0.3
+  },
+  "best_exploratory_model": "diverse_fixed_blend",
+  "kaggle_score": null,
+  "outer_folds": 5,
+  "seed": 42
+}

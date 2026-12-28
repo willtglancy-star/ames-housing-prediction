@@ -22,3 +22,11 @@ tune.log
 
 results/linear_blend_submission.csv
 linear_blend.log
+
+results/*_submission.csv
+results/diverse_oof_predictions.csv
+results/diverse_test_log_predictions.csv
+additional_install.log
+diverse.log
+domain_stack.log
+repeat.log
