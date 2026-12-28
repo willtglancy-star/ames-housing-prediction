@@ -1,0 +1,25 @@
+{
+  "outer_folds": 5,
+  "inner_folds": 2,
+  "final_inner_folds": 3,
+  "outer_seed": 42,
+  "final_selected_native": [
+    "native_d6",
+    1000
+  ],
+  "final_selected_onehot": [
+    "onehot_d5",
+    1200
+  ],
+  "final_native_weight": 0.5,
+  "final_best_single": [
+    "native_d6",
+    1000
+  ],
+  "final_blend_inner_log_rmse": 0.11957079962966607,
+  "prior_fixed_cv_mean_log_rmse": 0.12432759999188077,
+  "prior_fixed_cv_pooled_log_rmse": 0.1253796429012332,
+  "prior_kaggle_log_rmse_user_reported": 0.1245,
+  "new_kaggle_log_rmse": null,
+  "candidate_procedure": "inner_selected_blend"
+}

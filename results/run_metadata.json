@@ -8,5 +8,7 @@
   "metric": "RMSE of natural log SalePrice",
   "python": "3.14.10",
   "ols_diagnostic_rank": 230,
-  "kaggle_submission": "not submitted"
+  "kaggle_submission": "user-reported leaderboard log RMSE 0.12450",
+  "kaggle_score": 0.1245,
+  "kaggle_score_source": "user report"
 }

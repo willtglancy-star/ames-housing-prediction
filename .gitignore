@@ -16,3 +16,9 @@ results/outlier_diagnostics.csv
 .mplconfig/
 run.log
 tests.log
+
+results/tuned_submission.csv
+tune.log
+
+results/linear_blend_submission.csv
+linear_blend.log

@@ -1,6 +1,6 @@
 # Experiment log
 
-Run: December 27, 2026 · Python 3.14.10 · seed 42 · five fixed outer folds. All model configurations used matching validation IDs. No new Kaggle submission was made.
+Run: December 27, 2026 · Python 3.14.10 · seed 42 · five fixed outer folds. All model configurations used matching validation IDs. The first Python candidate was submitted by the user and scored 0.12450 (user-reported).
 
 ## Historical reproduction
 

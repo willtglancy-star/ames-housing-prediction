@@ -11,7 +11,7 @@ Predict residential sale prices in Ames, Iowa, using Kaggle's [House Prices: Adv
 - **Reproducibility:** The Python implementation recovered the original R validation MSE of approximately 0.013788, using the historical R split and preprocessing rather than a new random split.
 - **Evaluation:** All 1,460 labeled houses were included in a fixed five-fold validation design. Manual and automated outlier treatment only remove training observations.
 - **Model-dependent impact:** Removing difficult training observations improved OLS and Ridge on these folds, but neither removal method improved the original-feature CatBoost model.
-- **Best exploratory model:** Native-category CatBoost using the expanded feature set and all training observations. A Kaggle-ready file was generated locally; its leaderboard performance has not been measured.
+- **Best exploratory model:** Native-category CatBoost using the expanded feature set and all training observations. The user-reported Kaggle score from that submission was 0.12450 (local 5-fold mean 0.12433).
 
 ## 1. Original team project
 
@@ -110,4 +110,4 @@ data/            Setup instructions; raw data excluded
 
 The manually selected IDs and some historical feature choices reflect prior examination of the dataset. The manual benchmark is retrospective. The random-overlap calculation is descriptive rather than a formal p-value. Fixed hyperparameters and a single five-fold partition are appropriate for exploration but do not yield an independent post-selection estimate. More extensive nested/repeated CV, systematic tuning, and calibrated uncertainty estimates remain possible future work.
 
-The original DDSC analysis was a collaborative team effort. The independent Python extension was developed by William Glancy with AI-assisted implementation, testing and documentation. See [original analysis attribution](original_r/README.md). The historical public leaderboard score should not be conflated with the extension's cross-validation result.
+The original DDSC analysis was a collaborative team effort. The independent Python extension was developed by William Glancy with AI-assisted implementation, testing and documentation. See [original analysis attribution](original_r/README.md). The historical leaderboard score should not be conflated with the extension's cross-validation result. The first Python submission scored 0.12450 on Kaggle, as reported by the user.

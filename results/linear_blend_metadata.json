@@ -1,0 +1,7 @@
+{
+  "fixed_catboost_weight": 0.7,
+  "linear_model": "ridge",
+  "alpha": 10.0,
+  "mad_remove": true,
+  "kaggle_score": null
+}
