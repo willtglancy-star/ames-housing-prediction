@@ -1,0 +1,10 @@
+{
+  "historical_reported_mse": 0.013788,
+  "historical_reported_rmse": 0.11742231474468556,
+  "python_mse": 0.01378810747769258,
+  "python_rmse": 0.11742277239825578,
+  "train_rows": 1119,
+  "validation_rows": 280,
+  "rank": 214,
+  "encoded_predictors": 222
+}

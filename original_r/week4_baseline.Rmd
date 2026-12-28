@@ -1,0 +1,669 @@
+---
+title: "DDSC week 4"
+output: 
+  pdf_document:
+    latex_engine: xelatex
+date: "2026-11-22"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r load-data}
+train <- read.csv("~/Downloads/train.csv", check.names = FALSE)
+
+outlier_ids <- c(
+  6, 45, 54, 56, 94, 145, 186, 198, 206, 225, 250, 292,
+  298, 305, 314, 331, 336, 347, 385, 452, 458, 496, 524,
+  530, 571, 582, 584, 598, 636, 692, 707, 739, 770, 804,
+  810, 811, 826, 844, 898, 899, 935, 955, 1047, 1062,
+  1069, 1170, 1171, 1183, 1191, 1211, 1231, 1299, 1314,
+  1329, 1347, 1351, 1387, 1397, 1424, 1438, 1460
+)
+
+train_clean <- subset(train, !(Id %in% outlier_ids))
+```
+
+## What we’re changing
+
+We’re creating a new dataset called `train_prepared`. This keeps `train_clean` available for comparison.
+
+We’ll remove the seven columns below, then replace missing values with `"None"` where other columns confirm that the feature does not exist.
+
+## Columns we’re dropping
+
+| Column | Reason |
+|---|---|
+| PoolQC | All remaining values are missing, so it cannot distinguish houses in our cleaned data. |
+| MiscFeature | Very few houses have recorded features, giving us limited information to compare feature types. |
+| Alley | Most houses have no alley, leaving small groups with gravel or paved access. We’re leaving it out to simplify the initial model. |
+| Fence | Most houses have no fence recorded, and the submitted boxplots showed substantial overlap in sale prices. |
+| GarageYrBlt | It strongly overlaps with YearBuilt. We’ll keep house construction year and the other garage characteristics. |
+| GarageCond | Most garages have the same condition rating, so this column provides limited variation. |
+| BsmtFinType2 | We’re leaving out the secondary basement finish category to simplify the initial model while keeping other basement information. |
+
+For features like alleys and fences, NA often means the feature does not exist. A high NA count alone does not make a column useless. These are our starting decisions, and we can revisit them when evaluating the model.
+
+## Replacing missing values
+
+We need to distinguish between an absent feature and unknown information.
+
+For example, a house with zero fireplaces should have `"None"` for fireplace quality. However, an unknown lot frontage should not become zero.
+
+The code below checks related columns before replacing missing categories.
+
+```{r prepare-data}
+# Create a new working dataset
+train_prepared <- train_clean
+
+# Remove the seven agreed columns
+drop_cols <- c(
+  "PoolQC", "MiscFeature", "Alley", "Fence",
+  "GarageYrBlt", "GarageCond", "BsmtFinType2"
+)
+
+train_prepared <- train_prepared[
+  , !names(train_prepared) %in% drop_cols,
+  drop = FALSE
+]
+
+
+# FIREPLACE
+# If there are zero fireplaces, missing quality becomes "None"
+
+train_prepared$FireplaceQu <- as.character(
+  train_prepared$FireplaceQu
+)
+
+no_fireplace <- !is.na(train_prepared$Fireplaces) &
+  train_prepared$Fireplaces == 0
+
+train_prepared$FireplaceQu[
+  is.na(train_prepared$FireplaceQu) & no_fireplace
+] <- "None"
+
+
+# GARAGE
+# If garage capacity and area are both zero,
+# missing garage categories become "None"
+
+no_garage <- !is.na(train_prepared$GarageCars) &
+  !is.na(train_prepared$GarageArea) &
+  train_prepared$GarageCars == 0 &
+  train_prepared$GarageArea == 0
+
+garage_cols <- c(
+  "GarageType", "GarageFinish", "GarageQual"
+)
+
+for (column in garage_cols) {
+  train_prepared[[column]] <- as.character(
+    train_prepared[[column]]
+  )
+
+  rows <- is.na(train_prepared[[column]]) & no_garage
+  train_prepared[[column]][rows] <- "None"
+}
+
+
+# BASEMENT
+# If total basement area is zero,
+# missing basement categories become "None"
+
+no_basement <- !is.na(train_prepared$TotalBsmtSF) &
+  train_prepared$TotalBsmtSF == 0
+
+basement_cols <- c(
+  "BsmtQual", "BsmtCond", "BsmtExposure", "BsmtFinType1"
+)
+
+for (column in basement_cols) {
+  train_prepared[[column]] <- as.character(
+    train_prepared[[column]]
+  )
+
+  rows <- is.na(train_prepared[[column]]) & no_basement
+  train_prepared[[column]][rows] <- "None"
+}
+
+
+# CHECK REMAINING MISSING VALUES
+missing_counts <- sort(
+  colSums(is.na(train_prepared)),
+  decreasing = TRUE
+)
+
+missing_counts[missing_counts > 0]
+```
+
+The loops apply the same rule to each listed column. Converting categories to character allows us to add the label `"None"`.
+
+In `BsmtExposure`, `"No"` means an existing basement has no exposure. `"None"` means there is no basement. Keep those categories separate.
+
+## Values we’re leaving missing for now
+
+| Column | Planned treatment |
+|---|---|
+| LotFrontage | Fill during preprocessing using the neighborhood median, with the overall median as a fallback. |
+| MasVnrType | Keep existing `"None"` entries. Leave genuinely unknown types as NA until we finalize imputation. |
+| MasVnrArea | Keep recorded zeros. Leave unknown areas as NA until we finalize imputation. |
+| Electrical | Proposed replacement is `"SBrkr"`, the most common category. Confirm this using the training portion during preprocessing. |
+| Any remaining fireplace, garage, or basement categories | Inspect the houses before replacing anything. The related measurements did not confirm absence. |
+
+Replacement medians and other learned values should come from the training portion after setting aside validation data.
+
+## Dataset names
+
+`train_clean` contains the data after the agreed outlier removals.
+
+`train_prepared` contains the seven column removals and the confirmed absent-feature labels.
+
+Use these names consistently. Don’t remove any additional houses or columns yet. We’ll apply the same preparation rules to the Kaggle test data before making predictions.
+
+## Here are the engineered features we came up with
+
+These features combine related measurements into predictors we can use in our regression.
+
+| Feature | Calculation | Meaning |
+|---|---|---|
+| HouseAge | YrSold − YearBuilt | House age when sold |
+| RemodAge | YrSold − YearRemodAdd | Years since the recorded remodel or construction date |
+| TotalFinishedSF | First floor + second floor + finished basement areas | Combined floor area including finished basement space |
+| TotalArea | GrLivArea + TotalBsmtSF | Above-ground living area plus the entire basement |
+| TotalBaths | Full bathrooms + 0.5 × half bathrooms, including basement bathrooms | Combined bathroom count |
+| TotalPorchDeckSF | Sum of porch and deck areas | Combined porch and deck space |
+
+Most of these came up in the team’s suggestions. We also included the video’s separate total-area feature.
+
+### Create the features
+
+We’ll use a function so we can apply the same formulas to training and test data later.
+
+```{r feature-engineering}
+add_features <- function(data) {
+  data$HouseAge <- data$YrSold - data$YearBuilt
+
+  data$RemodAge <- data$YrSold - data$YearRemodAdd
+
+  data$TotalFinishedSF <- data[["1stFlrSF"]] +
+    data[["2ndFlrSF"]] +
+    data$BsmtFinSF1 +
+    data$BsmtFinSF2
+
+  data$TotalArea <- data$GrLivArea + data$TotalBsmtSF
+
+  data$TotalBaths <- data$FullBath +
+    data$BsmtFullBath +
+    0.5 * (data$HalfBath + data$BsmtHalfBath)
+
+  data$TotalPorchDeckSF <- data$OpenPorchSF +
+    data[["3SsnPorch"]] +
+    data$EnclosedPorch +
+    data$ScreenPorch +
+    data$WoodDeckSF
+
+  return(data)
+}
+
+train_engineered <- add_features(train_prepared)
+```
+
+`train_engineered` contains the prepared data and the six new features. `train_prepared` stays unchanged.
+
+Missing component values remain NA in these calculations. We’ll handle those consistently during preprocessing.
+
+### Check the new features
+
+```{r check-engineered-features}
+feature_names <- c(
+  "HouseAge", "RemodAge", "TotalFinishedSF",
+  "TotalArea", "TotalBaths", "TotalPorchDeckSF"
+)
+
+summary(train_engineered[, feature_names])
+```
+
+### Which original columns will we keep?
+
+For now, keep the original columns so we can compare them with the new features.
+
+Before fitting the regression, we’ll choose which predictors to retain. Including a combined feature alongside all its components creates an exact relationship. For example, we should not include HouseAge, YrSold, and YearBuilt together.
+
+TotalFinishedSF and TotalArea also measure similar things. We’ll examine their relationship in the correlation heat map before deciding whether to use both.
+
+### Applying this to test data later
+
+The Kaggle test data will need the same preparation rules and feature formulas. Once we have created test_prepared, we can use:
+
+```{r test-features, eval=FALSE}
+test_engineered <- add_features(test_prepared)
+```
+
+We’ll also reuse the same final predictor list and categorical encoding. Replacement medians and other imputation values will come from the training portion.
+
+The test data will not have SalePrice, and that is expected. Keep its Id column separately to match predictions to houses. Do not remove test houses using the training outlier list.
+
+## Correlations before and after cleanup
+
+The first heat map includes the original columns and engineered features. The second removes the original components.
+
+Correlations near 1 or -1 indicate strong linear relationships. Values near 0 indicate weak linear relationships.
+
+```{r compare-heatmaps, echo=TRUE, fig.width=18, fig.height=18}
+# Install corrplot once in the Console:
+# install.packages("corrplot")
+
+library(corrplot)
+
+show_heatmap <- function(data, title) {
+  # Select numerical columns and exclude house IDs
+  numeric_data <- data[
+    , sapply(data, is.numeric),
+    drop = FALSE
+  ]
+
+  numeric_data <- numeric_data[
+    , names(numeric_data) != "Id",
+    drop = FALSE
+  ]
+
+  # Exclude columns with no variation from the plot
+  has_variation <- sapply(numeric_data, function(x) {
+    length(unique(x[!is.na(x)])) > 1
+  })
+
+  numeric_data <- numeric_data[
+    , has_variation,
+    drop = FALSE
+  ]
+
+  correlations <- cor(
+    numeric_data,
+    use = "pairwise.complete.obs"
+  )
+
+  corrplot(
+    correlations,
+    method = "color",
+    type = "full",
+    addCoef.col = "black",
+    number.digits = 2,
+    number.cex = 0.4,
+    tl.cex = 0.6,
+    tl.col = "black",
+    tl.srt = 90,
+    diag = TRUE,
+    title = title,
+    mar = c(0, 0, 3, 0)
+  )
+}
+
+# BEFORE: original columns and engineered features
+show_heatmap(
+  train_engineered,
+  "Before removing original components"
+)
+
+# Original columns replaced by engineered features
+component_cols <- c(
+  "YrSold", "YearBuilt", "YearRemodAdd",
+  "1stFlrSF", "2ndFlrSF", "BsmtFinSF1", "BsmtFinSF2",
+  "GrLivArea", "TotalBsmtSF",
+  "FullBath", "BsmtFullBath", "HalfBath", "BsmtHalfBath",
+  "OpenPorchSF", "3SsnPorch", "EnclosedPorch",
+  "ScreenPorch", "WoodDeckSF"
+)
+
+train_model <- train_engineered[
+  , !names(train_engineered) %in% component_cols,
+  drop = FALSE
+]
+
+# AFTER: engineered features replace original components
+show_heatmap(
+  train_model,
+  "After removing original components"
+)
+```
+
+### What to compare
+
+Look for strong relationships between the remaining predictors, especially TotalFinishedSF and TotalArea. Removing the original components does not eliminate all multicollinearity.
+
+SalePrice appears for comparison, but it will be our outcome rather than a predictor.
+
+### Dataset names
+
+`train_engineered` keeps the original columns and new features.
+
+`train_model` removes the original component columns.
+
+Columns with no variation are excluded from the heat maps only. They remain in the datasets until we explicitly remove them.
+
+## Removing overlapping predictors
+
+Based on the heat map and our feature formulas, these are the predictors we’ll remove before building the initial regression.
+
+Some correlation between housing characteristics is expected. We’re looking for substantial duplication rather than trying to make every predictor unrelated.
+
+| Remove | Keep | Reason |
+|---|---|---|
+| TotalFinishedSF | TotalArea, BsmtUnfSF, and LowQualFinSF | TotalArea equals the sum of these three components. Keeping all four creates an exact relationship, so we’ll remove TotalFinishedSF. |
+| GarageArea | GarageCars | Their correlation is about 0.89. Both describe garage size, so we’ll keep capacity to simplify the initial model. We can compare this choice later. |
+
+The first removal resolves an exact relationship from our formulas. The second is a simplification based on strong correlation, rather than a requirement to remove one.
+
+```{r remove-overlapping-predictors}
+overlap_cols <- c("TotalFinishedSF", "GarageArea")
+
+train_model <- train_model[
+  , !names(train_model) %in% overlap_cols,
+  drop = FALSE
+]
+```
+
+### Check PoolArea
+
+PoolArea was excluded from the heat map because it had no variation. We’ll confirm that and remove it if it contains only one observed value.
+
+```{r check-pool-area}
+if ("PoolArea" %in% names(train_model)) {
+  pool_values <- unique(
+    train_model$PoolArea[!is.na(train_model$PoolArea)]
+  )
+
+  print(pool_values)
+
+  if (length(pool_values) <= 1) {
+    train_model <- train_model[
+      , names(train_model) != "PoolArea",
+      drop = FALSE
+    ]
+  }
+}
+```
+
+A column with no variation cannot help distinguish sale prices between houses.
+
+### Updated heat map
+
+```{r updated-heatmap, echo=TRUE, fig.width=18, fig.height=18}
+show_heatmap(
+  train_model,
+  "After removing overlapping predictors"
+)
+```
+
+We’ll keep the other predictors for now. This does not guarantee that all multicollinearity is gone, so we’ll check the fitted regression for any remaining exact relationships.
+
+These changes apply to train_model. The earlier datasets remain available for comparison.
+
+## Log transformation of sale price
+
+Sale prices are often skewed because a small number of houses sell for much more than the rest. A log transformation compresses these large values and lets us model proportional price differences.
+
+We’ll create LogSalePrice while keeping the original SalePrice available.
+
+```{r log-sale-price}
+train_model$LogSalePrice <- log1p(train_model$SalePrice)
+
+par(mfrow = c(1, 2))
+
+hist(train_model$SalePrice,
+     main = "Original sale prices",
+     xlab = "SalePrice",
+     col = "steelblue")
+
+hist(train_model$LogSalePrice,
+     main = "Log-transformed sale prices",
+     xlab = "log(1 + SalePrice)",
+     col = "steelblue")
+
+par(mfrow = c(1, 1))
+```
+
+`log1p()` calculates log(1 + price). Later, `expm1()` converts predictions back to dollars.
+
+The transformation does not guarantee that regression assumptions are satisfied. We’ll check the model’s residuals after fitting it.
+
+## Split training and validation data
+
+We’ll use 80% of the houses to fit the model and keep 20% separate to evaluate predictions.
+
+This validation portion comes from our labeled training dataset. It is different from Kaggle’s test.csv, which does not contain sale prices.
+
+```{r split-data}
+set.seed(42)
+
+training_rows <- sample(
+  seq_len(nrow(train_model)),
+  size = floor(0.8 * nrow(train_model))
+)
+
+training_data <- train_model[training_rows, , drop = FALSE]
+validation_data <- train_model[-training_rows, , drop = FALSE]
+
+nrow(training_data)
+nrow(validation_data)
+```
+
+Using the same seed and dataset gives everyone the same split.
+
+## Preprocessing
+
+Preprocessing handles the remaining missing values and prepares categories for regression.
+
+We’ll learn replacement values from training_data and reuse them for validation_data. This keeps the validation data from influencing how we prepare the model.
+
+| Variable | Treatment |
+|---|---|
+| LotFrontage | Training neighborhood median, with the overall training median as a fallback |
+| Other numerical predictors | Training median |
+| MasVnrType and other unknown categories | Most common observed training category |
+| Electrical | Most common observed training category |
+| Existing `"None"` categories | Keep them as meaningful categories |
+| MSSubClass | Treat as a category because its numbers are building-class codes |
+
+These replacements are estimates. Filling an unknown masonry type with the most common category does not establish its true type.
+
+### Select predictors and the outcome
+
+Id identifies houses, so we won’t use it as a predictor. SalePrice and LogSalePrice must also stay out of the predictors.
+
+```{r select-predictors}
+predictor_names <- setdiff(
+  names(training_data),
+  c("Id", "SalePrice", "LogSalePrice")
+)
+
+x_train <- training_data[, predictor_names, drop = FALSE]
+x_validation <- validation_data[, predictor_names, drop = FALSE]
+
+y_train <- training_data$LogSalePrice
+y_validation <- validation_data$LogSalePrice
+
+# Building-class numbers represent categories
+x_train$MSSubClass <- as.character(x_train$MSSubClass)
+x_validation$MSSubClass <- as.character(x_validation$MSSubClass)
+```
+
+### Fill missing lot frontage
+
+```{r frontage-imputation}
+frontage_medians <- tapply(
+  x_train$LotFrontage,
+  x_train$Neighborhood,
+  median,
+  na.rm = TRUE
+)
+
+frontage_fallback <- median(
+  x_train$LotFrontage,
+  na.rm = TRUE
+)
+
+if (!is.finite(frontage_fallback)) {
+  stop("No observed training LotFrontage values are available.")
+}
+
+fill_frontage <- function(data) {
+  missing_rows <- which(is.na(data$LotFrontage))
+
+  replacements <- unname(
+    frontage_medians[
+      as.character(data$Neighborhood[missing_rows])
+    ]
+  )
+
+  replacements[!is.finite(replacements)] <- frontage_fallback
+  data$LotFrontage[missing_rows] <- replacements
+
+  return(data)
+}
+
+x_train <- fill_frontage(x_train)
+x_validation <- fill_frontage(x_validation)
+```
+
+Both portions use the same training medians. If a neighborhood has no available training median, we use the overall training median.
+
+### Prepare the remaining predictors
+
+We’ll fill numerical NAs with training medians and categorical NAs with training modes.
+
+A category appearing only in validation data cannot have its own effect estimated from training data. For this initial model, we’ll map it to the most common training category.
+
+```{r remaining-preprocessing}
+numeric_cols <- names(x_train)[
+  sapply(x_train, is.numeric)
+]
+
+categorical_cols <- setdiff(
+  names(x_train),
+  numeric_cols
+)
+
+# Save these values so we can reuse them on Kaggle test data
+numeric_medians <- list()
+category_modes <- list()
+category_levels <- list()
+
+for (column in numeric_cols) {
+  replacement <- median(x_train[[column]], na.rm = TRUE)
+
+  # Entirely missing columns will be removed below
+  if (!is.finite(replacement)) {
+    next
+  }
+
+  numeric_medians[[column]] <- replacement
+
+  x_train[[column]][is.na(x_train[[column]])] <- replacement
+  x_validation[[column]][
+    is.na(x_validation[[column]])
+  ] <- replacement
+}
+
+for (column in categorical_cols) {
+  training_values <- as.character(x_train[[column]])
+  validation_values <- as.character(x_validation[[column]])
+
+  counts <- table(training_values)
+  replacement <- if (length(counts) > 0) {
+    names(counts)[which.max(counts)]
+  } else {
+    "Unknown"
+  }
+
+  training_values[is.na(training_values)] <- replacement
+  levels_used <- sort(unique(training_values))
+
+  validation_values[
+    is.na(validation_values) |
+      !(validation_values %in% levels_used)
+  ] <- replacement
+
+  category_modes[[column]] <- replacement
+  category_levels[[column]] <- levels_used
+
+  x_train[[column]] <- factor(
+    training_values,
+    levels = levels_used
+  )
+
+  x_validation[[column]] <- factor(
+    validation_values,
+    levels = levels_used
+  )
+}
+
+# Remove predictors with no variation in the training portion
+keep_predictors <- names(x_train)[
+  sapply(x_train, function(x) {
+    length(unique(x[!is.na(x)])) > 1
+  })
+]
+
+removed_constant_cols <- setdiff(
+  names(x_train),
+  keep_predictors
+)
+
+removed_constant_cols
+
+x_train <- x_train[, keep_predictors, drop = FALSE]
+x_validation <- x_validation[, keep_predictors, drop = FALSE]
+```
+
+We converted categorical predictors to factors. When we fit the regression with lm(), R will create the required indicator variables automatically.
+
+We’re not scaling numerical predictors for this ordinary linear regression because scaling is not required. We can add it later if we compare methods such as ridge regression.
+
+### Create the model-ready datasets
+
+```{r model-ready-data}
+train_processed <- data.frame(
+  LogSalePrice = y_train,
+  x_train,
+  check.names = FALSE
+)
+
+validation_processed <- data.frame(
+  LogSalePrice = y_validation,
+  x_validation,
+  check.names = FALSE
+)
+
+# Both should return zero
+sum(is.na(train_processed))
+sum(is.na(validation_processed))
+
+# Both predictor sets should match
+identical(names(x_train), names(x_validation))
+```
+
+train_processed is ready for fitting the regression. validation_processed is ready for evaluating it.
+
+Keep the saved medians, category modes, factor levels, and predictor names. We’ll reuse those exact settings when preparing Kaggle test data.
+
+## Linear regression
+
+Fit the model using the training data, then predict log sale prices for the validation data.
+
+```{r linear-regression}
+model <- lm(LogSalePrice ~ ., data = train_processed)
+
+# Check remaining exact overlap
+names(coef(model))[is.na(coef(model))]
+alias(model)$Complete
+
+predictions <- predict(
+  model,
+  newdata = validation_processed
+)
+
+mean((validation_processed$LogSalePrice - predictions)^2)
+```
+
+Lower mean squared error means more accurate predictions.

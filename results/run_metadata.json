@@ -1,0 +1,12 @@
+{
+  "seed": 42,
+  "folds": 5,
+  "training_size": 1460,
+  "test_size": 1459,
+  "final_candidate": "catboost_native__none__expanded",
+  "final_training_rows": 1460,
+  "metric": "RMSE of natural log SalePrice",
+  "python": "3.14.10",
+  "ols_diagnostic_rank": 230,
+  "kaggle_submission": "not submitted"
+}
