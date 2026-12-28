@@ -9,7 +9,10 @@
     "frozen_catboost": 0.3
   },
   "best_exploratory_model": "diverse_fixed_blend",
-  "kaggle_score": null,
+  "kaggle_score": 0.1185,
   "outer_folds": 5,
-  "seed": 42
+  "seed": 42,
+  "kaggle_rank": 420,
+  "kaggle_participants": 4100,
+  "kaggle_score_source": "User-reported leaderboard result, December 27, 2026"
 }

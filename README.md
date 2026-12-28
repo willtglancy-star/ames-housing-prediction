@@ -6,6 +6,8 @@ Predict residential sale prices in Ames, Iowa, using Kaggle's [House Prices: Adv
 
 **William Glancy** · UC Davis, Managerial Economics / Statistics minor · DDSC Project Lead
 
+**Best Kaggle result: 0.11850 log RMSE · rank 420 / 4,100 (top 10.2%) · 4.37% lower log RMSE than the Fall 2026 team model (user-reported December 27, 2026).**
+
 ## Key findings
 
 - **Reproducibility:** The Python implementation recovered the original R validation MSE of approximately 0.013788, using the historical R split and preprocessing rather than a new random split.
@@ -101,7 +103,7 @@ Published Ames Housing approaches motivated adding Lasso, Elastic Net, kernel ri
 | SVR (training MAD removal) | 0.12822 | 0.13203 |
 | LightGBM | 0.12939 | 0.13075 |
 
-See [all expanded results](results/diverse_summary.csv) and [fold scores](results/diverse_fold_scores.csv). The blend weights were specified before this evaluation. Its score is exploratory and its Kaggle test performance has not yet been measured.
+See [all expanded results](results/diverse_summary.csv) and [fold scores](results/diverse_fold_scores.csv). The blend weights were specified before this evaluation. Its CV score is exploratory; the user subsequently reported an actual Kaggle score of **0.11850**, ranking **420 / 4,100**.
 
 Run `python -m src.diverse_models` after the baseline. On macOS, if LightGBM cannot load libomp, install an appropriate OpenMP runtime or use the bundled scikit-learn runtime available in this environment:
 ```bash
@@ -132,7 +134,7 @@ We repeated the original frozen CatBoost and two leading fixed blends on a disti
 | domain_fixed_blend | 0.12059 | 0.11886 | 0.11973 |
 | frozen_catboost | 0.12433 | 0.11672 | 0.12052 |
 
-The diverse fixed blend is the recommended next submission based on both partitions. The repeats use the same underlying houses and are not independent experiments. These are exploratory scores, not a new leaderboard result. Reproduce with `python -m src.repeat_check`. See [repeated CV comparison](results/repeated_comparison.csv).
+The diverse fixed blend was selected based on both partitions and subsequently scored **0.11850** on Kaggle (rank 420 / 4,100, user-reported). The repeats use the same underlying houses and are not independent experiments. Reproduce with `python -m src.repeat_check`. See [repeated CV comparison](results/repeated_comparison.csv).
 
 ## 4. Reproduce the project
 
