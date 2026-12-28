@@ -53,7 +53,7 @@ Added 12 fixed model/treatment combinations (Lasso, Elastic Net, two kernel ridg
 Tested the narrow large/low-price rule (two full-data rows) on fitting subsets only. A six-model fixed blend improved mean log RMSE to .12059; the nested weighted stack scored .12204. The more complex stack did not improve the fixed alternative. The two rule-matching observations contribute 20.46% of squared OOF error in the diverse blend; its filtered sensitivity diagnostic is .10987 but is not a legitimate primary full-data score. The full CV score is retained. See domain_stack_summary.csv and error_sensitivity.json.
 
 ## Second five-fold partition
-Seed 2027: diverse fixed blend .11441, domain fixed blend .11886, frozen CatBoost .11672. Across seed 42 and 2027, average fold means are .11774 (diverse), .11973 (domain), .12052 (CatBoost). The diverse blend was selected for the next Kaggle submission; the user reported 0.11850 and rank 420 / 4,100. Repeated folds reuse the same houses, so no independence claim is made.
+Seed 2027: diverse fixed blend .11441, domain fixed blend .11886, frozen CatBoost .11672. Across seed 42 and 2027, average fold means are .11774 (diverse), .11973 (domain), .12052 (CatBoost). The diverse blend was selected for the next Kaggle submission; the user reported 0.11850 and rank 430 / 4,167. Repeated folds reuse the same houses, so no independence claim is made.
 
 ## External verification (user-reported)
-Diverse fixed blend: Kaggle log RMSE 0.11850, rank 420 / 4,100 (December 27, 2026). Improvement from original DDSC team score 0.12391: 0.00541 absolute or 4.37% relative.
+Diverse fixed blend: Kaggle log RMSE 0.11850, rank 430 / 4,167 (December 27, 2026). Improvement from original DDSC team score 0.12391: 0.00541 absolute or 4.37% relative.
