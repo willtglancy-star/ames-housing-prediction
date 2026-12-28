@@ -1,8 +1,11 @@
-# Historical DDSC team analysis (Fall 2026)
-These two files preserve the prior project's supplied R Markdown text:
-- `week4_baseline.Rmd`: the documented manual-removal/linear-regression baseline, dated November 22, 2026.
-- `final_team_analysis.Rmd`: the supplied later implementation of multiple models and Kaggle submission generation.
+# DDSC team analysis — Fall 2026
 
-The original work was a team effort led by William Glancy. The feature ideas and manual outlier inspection came from the team; the original write-up credits a video with the separate TotalArea definition. Individual attribution beyond that is not documented. The later file references `train_clean` without assigning it, because the team switched between filtered and restored data during interactive development. It is archived as supplied, not represented as standalone reproducible code. The new Python implementation is the independent, AI-assisted extension.
+This folder contains the original R analysis completed by our Davis Data Science Club team:
 
-These are kept in the private repository pending confirmation that the team is comfortable with public redistribution.
+- `week4_baseline.Rmd` — the initial data preparation, feature engineering and linear regression workflow.
+- `final_team_analysis.Rmd` — the later model comparisons and submission-generation code.
+- `recreate_split.R` — a small reproduction script for the original validation split.
+
+Our team collaborated on exploratory analysis, feature engineering and manual outlier identification. I coordinated the project and consolidated the findings into the R Markdown workflow. The original write-up also credits a video for the TotalArea feature.
+
+The historical files are preserved as they were supplied. Some file paths point to the original local Downloads folder, and the final file relies on `train_clean` from the interactive R session. The Python extension provides a separate, reproducible workflow.

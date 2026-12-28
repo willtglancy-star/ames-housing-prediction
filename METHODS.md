@@ -44,3 +44,22 @@ Inspired by public Ames examples and the data documentation, we test GrLivArea >
 
 ## Repeated fold sensitivity
 Reevaluate the frozen CatBoost and two fixed blends on seed-2027 shuffled five-fold partition. All preprocessing and removals refit on each training portion; no outer labels tune weights. Average the two partition-level fold means and separately pool squared log errors across repeats. These repeats are correlated and not a fresh independent sample. Select the diverse fixed blend for the next submission as an exploratory choice based on both partitions.
+
+## Environment notes
+
+Tested on Python 3.14.10 on macOS. For macOS LightGBM import errors related to libomp, install an appropriate OpenMP runtime or, when available, use scikit-learn's bundled runtime:
+```bash
+export DYLD_LIBRARY_PATH="$(python -c 'import pathlib,sklearn; print(pathlib.Path(sklearn.__file__).parent / ".dylibs")')"
+```
+
+After `python -m src.run_experiments`, the detailed follow-up experiments can be reproduced with:
+```bash
+python -m src.plot_results
+python -m src.tune_catboost
+python -m src.blend_linear
+python -m src.diverse_models
+python -m src.domain_stack
+python -m src.repeat_check
+```
+
+The final submission score was 0.11850 log RMSE (rank 430/4,167, as recorded by the project lead on Dec 27, 2026).

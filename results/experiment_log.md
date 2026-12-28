@@ -1,6 +1,6 @@
 # Experiment log
 
-Run: December 27, 2026 · Python 3.14.10 · seed 42 · five fixed outer folds. All model configurations used matching validation IDs. The first Python candidate was submitted by the user and scored 0.12450 (user-reported).
+Run: December 27, 2026 · Python 3.14.10 · seed 42 · five fixed outer folds. All model configurations used matching validation IDs. The first Python candidate was submitted by the user and scored 0.12450 (recorded by project lead).
 
 ## Historical reproduction
 
@@ -47,13 +47,13 @@ The historical list and legacy feature decisions are retrospective. The selected
 The earlier broader search was interrupted for runtime and no incomplete scores were used. The new candidate predictions are valid but have not yet been submitted on Kaggle.
 
 ## Diverse model benchmark
-Added 12 fixed model/treatment combinations (Lasso, Elastic Net, two kernel ridge variants, SVR, gradient boosting, XGBoost, LightGBM) and a predeclared seven-model blend; individual and blend scores are in diverse_summary.csv. The blend improved the mean from .12433 to .12106. RBF kernel ridge was least successful (.16060). All outer validation rows retained. The user subsequently reported a Kaggle score of 0.11850.
+Added 12 fixed model/treatment combinations (Lasso, Elastic Net, two kernel ridge variants, SVR, gradient boosting, XGBoost, LightGBM) and a predeclared seven-model blend; individual and blend scores are in diverse_summary.csv. The blend improved the mean from .12433 to .12106. RBF kernel ridge was least successful (.16060). All outer validation rows retained. The project lead subsequently recorded a Kaggle score of 0.11850.
 
 ## Literature-informed domain rule and stacking
 Tested the narrow large/low-price rule (two full-data rows) on fitting subsets only. A six-model fixed blend improved mean log RMSE to .12059; the nested weighted stack scored .12204. The more complex stack did not improve the fixed alternative. The two rule-matching observations contribute 20.46% of squared OOF error in the diverse blend; its filtered sensitivity diagnostic is .10987 but is not a legitimate primary full-data score. The full CV score is retained. See domain_stack_summary.csv and error_sensitivity.json.
 
 ## Second five-fold partition
-Seed 2027: diverse fixed blend .11441, domain fixed blend .11886, frozen CatBoost .11672. Across seed 42 and 2027, average fold means are .11774 (diverse), .11973 (domain), .12052 (CatBoost). The diverse blend was selected for the next Kaggle submission; the user reported 0.11850 and rank 430 / 4,167. Repeated folds reuse the same houses, so no independence claim is made.
+Seed 2027: diverse fixed blend .11441, domain fixed blend .11886, frozen CatBoost .11672. Across seed 42 and 2027, average fold means are .11774 (diverse), .11973 (domain), .12052 (CatBoost). The diverse blend was selected for the next Kaggle submission; the project lead reported 0.11850 and rank 430 / 4,167. Repeated folds reuse the same houses, so no independence claim is made.
 
-## External verification (user-reported)
+## External verification (recorded by project lead)
 Diverse fixed blend: Kaggle log RMSE 0.11850, rank 430 / 4,167 (December 27, 2026). Improvement from original DDSC team score 0.12391: 0.00541 absolute or 4.37% relative.
